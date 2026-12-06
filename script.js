@@ -56,13 +56,24 @@ window.addEventListener('DOMContentLoaded', () => {
                 statusEl.style.color = s !== "offline" ? "#2ecc71" : "#888"
             }
 
-            const lastfmUrl = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=nayu481&api_key=edf1e7f723ab433cbbd1f6cc126d22fe&format=json&limit=1`
-            const lastfmRes = await fetch(lastfmUrl)
-            const lastfmData = await lastfmRes.json()
+            const lbBase = `https://api.listenbrainz.org/1/user/Mushomaicra`
 
-            if (lastfmData.recenttracks && lastfmData.recenttracks.track.length > 0 && songEl) {
-                const track = lastfmData.recenttracks.track[0]
-                const isPlaying = track['@attr'] && track['@attr'].nowplaying === 'true'
+            const nowRes = await fetch(`${lbBase}/playing-now`)
+            const nowData = await nowRes.json()
+            let item = nowData.payload.listens[0]
+            const isPlaying = !!item
+
+            if (!item) {
+                const recentRes = await fetch(`${lbBase}/listens?count=1`)
+                const recentData = await recentRes.json()
+                item = recentData.payload.listens[0]
+            }
+
+            if (item && songEl) {
+                const track = {
+                    name: item.track_metadata.track_name,
+                    artist: item.track_metadata.artist_name
+                }
 
                 if (isPlaying) {
                     lastPlayingTime = Date.now()
@@ -78,7 +89,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     ? "Última vez escuchado:"
                     : "Listening from Spotify:"
 
-                songEl.innerHTML = `${label}<br>${isPlaying ? "🎵 " : ""}${track.name}<br>- ${track.artist['#text']}`
+                songEl.innerHTML = `${label}<br>${isPlaying ? "🎵 " : ""}${track.name}<br>- ${track.artist}`
             }
 
         } catch (e) {}
